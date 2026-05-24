@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ProjectVault — Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #07090f; --surface: rgba(13,18,32,0.9); --surface2: rgba(18,25,45,0.7);
+      --border: rgba(70,110,200,0.16); --accent: #3b82f6; --accent2: #6366f1;
+      --text: #e8edf5; --muted: #6b7a99;
+      --pending: #f59e0b; --accepted: #10b981; --rejected: #ef4444;
+      --amber: #f59e0b;
+    }
+    html, body { height: 100%; }
+    body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+    /* Background */
+    #bg-svg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+    .glow-orb { position: fixed; border-radius: 50%; filter: blur(100px); pointer-events: none; z-index: 0; }
+    .glow-1 { width: 700px; height: 700px; background: radial-gradient(circle, rgba(99,102,241,0.1) 0%, transparent 70%); top: -200px; right: -200px; }
+    .glow-2 { width: 500px; height: 500px; background: radial-gradient(circle, rgba(245,158,11,0.06) 0%, transparent 70%); bottom: -100px; left: -100px; }
+    .grid-overlay {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background-image: linear-gradient(rgba(60,100,200,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(60,100,200,0.03) 1px, transparent 1px);
+      background-size: 50px 50px;
+    }
+
+    /* NAV */
+    nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 32px; border-bottom: 1px solid rgba(70,110,200,0.15);
+      background: rgba(7,9,15,0.8); backdrop-filter: blur(16px);
+      position: sticky; top: 0; z-index: 100;
+    }
+    .nav-logo {
+      font-family: 'Syne', sans-serif; font-size: 1.25rem; font-weight: 800;
+      background: linear-gradient(135deg, #93c5fd, #c4b5fd); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .nav-logo-icon { width: 32px; height: 32px; background: linear-gradient(135deg, #6366f1, #8b5cf6); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1rem; }
+    .admin-badge { background: linear-gradient(135deg, rgba(99,102,241,0.2), rgba(139,92,246,0.2)); border: 1px solid rgba(139,92,246,0.35); color: #c4b5fd; font-size: 0.72rem; font-weight: 700; padding: 3px 10px; border-radius: 20px; letter-spacing: 0.06em; font-family: 'Syne', sans-serif; }
+    .nav-right { display: flex; align-items: center; gap: 14px; }
+    .btn-logout { padding: 7px 16px; background: transparent; border: 1px solid rgba(70,110,200,0.2); border-radius: 7px; color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 0.8rem; cursor: pointer; transition: all 0.2s; }
+    .btn-logout:hover { border-color: var(--rejected); color: #fca5a5; }
+
+    /* LAYOUT */
+    .main { max-width: 1180px; margin: 0 auto; padding: 32px 24px; position: relative; z-index: 1; }
+
+    /* STATS */
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 32px; }
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px;
+      backdrop-filter: blur(14px); box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+      position: relative; overflow: hidden;
+    }
+    .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; }
+    .stat-card.total::before { background: linear-gradient(90deg, #3b82f6, #6366f1); }
+    .stat-card.pending-s::before { background: linear-gradient(90deg, #f59e0b, #fb923c); }
+    .stat-card.accepted-s::before { background: linear-gradient(90deg, #10b981, #34d399); }
+    .stat-card.rejected-s::before { background: linear-gradient(90deg, #ef4444, #f87171); }
+    .stat-label { font-size: 0.75rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+    .stat-value { font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; }
+    .stat-value.blue { color: #60a5fa; }
+    .stat-value.amber { color: #fcd34d; }
+    .stat-value.green { color: #6ee7b7; }
+    .stat-value.red { color: #fca5a5; }
+
+    /* SEARCH */
+    .search-section {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 24px; margin-bottom: 28px; backdrop-filter: blur(14px);
+      box-shadow: 0 4px 24px rgba(0,0,0,0.3);
+    }
+    .search-title { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+    .search-bar {
+      display: flex; gap: 10px; align-items: center;
+    }
+    .search-input {
+      flex: 1; padding: 12px 16px;
+      background: rgba(5,8,18,0.7); border: 1px solid rgba(70,110,200,0.2);
+      border-radius: 10px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 0.9rem;
+      outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .search-input:focus { border-color: rgba(99,102,241,0.5); box-shadow: 0 0 0 3px rgba(99,102,241,0.08); }
+    .btn-search {
+      padding: 12px 22px; background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      border: none; border-radius: 10px; color: white; font-family: 'Syne', sans-serif;
+      font-size: 0.88rem; font-weight: 700; cursor: pointer; transition: all 0.2s;
+      white-space: nowrap; box-shadow: 0 4px 14px rgba(99,102,241,0.3);
+    }
+    .btn-search:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-clear { padding: 12px 16px; background: transparent; border: 1px solid rgba(70,110,200,0.2); border-radius: 10px; color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 0.88rem; cursor: pointer; transition: all 0.2s; }
+    .btn-clear:hover { border-color: rgba(99,102,241,0.4); color: var(--text); }
+    #search-results { margin-top: 16px; }
+    .search-hint { font-size: 0.82rem; color: var(--muted); margin-top: 10px; font-style: italic; }
+
+    /* PROJECTS */
+    .projects-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+    .projects-title { font-family: 'Syne', sans-serif; font-size: 1.4rem; font-weight: 800; background: linear-gradient(135deg, #e2e8f0, #93c5fd); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .filter-tabs { display: flex; gap: 6px; }
+    .filter-btn { padding: 6px 14px; background: transparent; border: 1px solid rgba(70,110,200,0.2); border-radius: 20px; color: var(--muted); font-size: 0.8rem; cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif; }
+    .filter-btn.active { background: rgba(99,102,241,0.2); border-color: rgba(99,102,241,0.4); color: #c4b5fd; }
+
+    /* PROJECT CARDS */
+    .project-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 22px; margin-bottom: 16px; backdrop-filter: blur(12px);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3); transition: border-color 0.2s, transform 0.2s;
+    }
+    .project-card:hover { border-color: rgba(99,102,241,0.3); transform: translateY(-1px); }
+    .project-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; gap: 12px; }
+    .project-title { font-family: 'Syne', sans-serif; font-size: 1.05rem; font-weight: 700; }
+    .project-meta { font-size: 0.78rem; color: var(--muted); margin-bottom: 10px; }
+    .project-desc { font-size: 0.875rem; color: #94a3b8; line-height: 1.65; margin-bottom: 16px; }
+
+    .badge { padding: 3px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; white-space: nowrap; }
+    .badge.pending { background: rgba(245,158,11,0.15); color: #fcd34d; border: 1px solid rgba(245,158,11,0.2); }
+    .badge.accepted { background: rgba(16,185,129,0.15); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.2); }
+    .badge.rejected { background: rgba(239,68,68,0.15); color: #fca5a5; border: 1px solid rgba(239,68,68,0.2); }
+
+    /* REVIEW FORM */
+    .review-form {
+      border: 1px solid rgba(70,110,200,0.15); border-radius: 12px; padding: 18px;
+      background: rgba(10,15,30,0.5); margin-top: 4px;
+    }
+    .review-title { font-size: 0.78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 14px; }
+    .review-textarea {
+      width: 100%; padding: 11px 13px;
+      background: rgba(5,8,18,0.8); border: 1px solid rgba(70,110,200,0.18);
+      border-radius: 9px; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 0.875rem;
+      outline: none; resize: vertical; min-height: 75px; transition: border-color 0.2s;
+      margin-bottom: 10px;
+    }
+    .review-textarea:focus { border-color: rgba(99,102,241,0.5); }
+    .review-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn-accept {
+      padding: 9px 20px; background: linear-gradient(135deg, #059669, #10b981);
+      border: none; border-radius: 8px; color: white; font-family: 'Syne', sans-serif;
+      font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: all 0.2s;
+      box-shadow: 0 3px 12px rgba(16,185,129,0.3);
+    }
+    .btn-accept:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-reject {
+      padding: 9px 20px; background: linear-gradient(135deg, #dc2626, #ef4444);
+      border: none; border-radius: 8px; color: white; font-family: 'Syne', sans-serif;
+      font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: all 0.2s;
+      box-shadow: 0 3px 12px rgba(239,68,68,0.3);
+    }
+    .btn-reject:hover { opacity: 0.9; transform: translateY(-1px); }
+    .review-msg { font-size: 0.82rem; padding: 8px 12px; border-radius: 7px; margin-top: 8px; display: none; }
+    .review-msg.success { background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.25); color: #6ee7b7; display: block; }
+    .review-msg.error { background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.25); color: #fca5a5; display: block; }
+
+    .reviewed-info { background: rgba(10,15,30,0.5); border: 1px solid rgba(70,110,200,0.12); border-radius: 10px; padding: 14px; margin-top: 4px; }
+    .reviewed-label { font-size: 0.72rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 5px; }
+    .reviewed-text { font-size: 0.85rem; line-height: 1.5; }
+    .reviewed-text.reason { color: #fca5a5; }
+    .reviewed-text.suggestion { color: #93c5fd; margin-top: 10px; }
+
+    .pdf-link {
+      display: inline-flex; align-items: center; gap: 6px;
+      margin-top: 12px; padding: 7px 14px;
+      background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.25);
+      border-radius: 7px; color: #93c5fd; font-size: 0.82rem; font-weight: 600;
+      text-decoration: none; transition: all 0.2s;
+    }
+    .pdf-link:hover { background: rgba(59,130,246,0.2); border-color: rgba(59,130,246,0.4); }
+    .similar-badge {
+      display: inline-block; margin-left: 8px; padding: 2px 8px;
+      background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.25);
+      color: #fcd34d; font-size: 0.7rem; font-weight: 700; border-radius: 20px;
+      vertical-align: middle;
+    }
+
+    .empty { text-align: center; padding: 52px 24px; color: var(--muted); }
+    .loading { text-align: center; padding: 40px; color: var(--muted); }
+    .no-results { color: var(--muted); font-size: 0.875rem; padding: 12px 0; }
+
+    @media (max-width: 900px) {
+      .stats { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 600px) {
+      .stats { grid-template-columns: 1fr 1fr; }
+      nav { padding: 12px 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Background -->
+<div class="glow-orb glow-1"></div>
+<div class="glow-orb glow-2"></div>
+<div class="grid-overlay"></div>
+<svg id="bg-svg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice" viewBox="0 0 1440 900">
+  <defs>
+    <radialGradient id="ag1" cx="85%" cy="15%" r="50%"><stop offset="0%" stop-color="#4f46e5" stop-opacity="0.1"/><stop offset="100%" stop-color="#4f46e5" stop-opacity="0"/></radialGradient>
+    <radialGradient id="ag2" cx="15%" cy="85%" r="45%"><stop offset="0%" stop-color="#d97706" stop-opacity="0.06"/><stop offset="100%" stop-color="#d97706" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1440" height="900" fill="#07090f"/>
+  <rect width="1440" height="900" fill="url(#ag1)"/>
+  <rect width="1440" height="900" fill="url(#ag2)"/>
+  <!-- Geometric -->
+  <polygon points="1440,0 1200,0 1440,280" fill="none" stroke="rgba(99,102,241,0.08)" stroke-width="1.5"/>
+  <polygon points="1440,0 1050,0 1440,420" fill="none" stroke="rgba(99,102,241,0.04)" stroke-width="1"/>
+  <polygon points="0,900 0,640 280,900" fill="none" stroke="rgba(245,158,11,0.07)" stroke-width="1.5"/>
+  <line x1="1440" y1="150" x2="1100" y2="900" stroke="rgba(99,102,241,0.04)" stroke-width="1"/>
+  <line x1="1440" y1="350" x2="900" y2="900" stroke="rgba(99,102,241,0.025)" stroke-width="1"/>
+  <!-- Hexagon accent -->
+  <polygon points="200,350 275,307 350,350 350,436 275,479 200,436" fill="none" stroke="rgba(99,102,241,0.06)" stroke-width="1.5"/>
+  <polygon points="200,350 275,307 350,350 350,436 275,479 200,436" transform="scale(1.3) translate(-46,-91)" fill="none" stroke="rgba(99,102,241,0.03)" stroke-width="1"/>
+  <!-- Dots -->
+  <g fill="rgba(130,100,255,0.12)">
+    <circle cx="1380" cy="500" r="2.5"/><circle cx="1360" cy="530" r="2"/><circle cx="1400" cy="530" r="2"/>
+    <circle cx="1340" cy="560" r="2"/><circle cx="1380" cy="560" r="2.5"/><circle cx="1420" cy="560" r="2"/>
+    <circle cx="1360" cy="590" r="2"/><circle cx="1400" cy="590" r="2"/>
+  </g>
+  <circle cx="100" cy="100" r="60" fill="none" stroke="rgba(99,102,241,0.07)" stroke-width="1.5"/>
+  <circle cx="100" cy="100" r="35" fill="none" stroke="rgba(99,102,241,0.05)" stroke-width="1"/>
+  <circle cx="1350" cy="820" r="50" fill="none" stroke="rgba(245,158,11,0.06)" stroke-width="1"/>
+</svg>
+
+<nav>
+  <div class="nav-logo">
+    <div class="nav-logo-icon">⚙️</div>
+    ProjectVault
+    <span class="admin-badge">ADMIN</span>
+  </div>
+  <div class="nav-right">
+    <span id="admin-name" style="font-size:0.85rem;color:var(--muted)"></span>
+    <button class="btn-logout" onclick="logout()">Logout</button>
+  </div>
+</nav>
+
+<div class="main">
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat-card total">
+      <div class="stat-label">Total Projects</div>
+      <div class="stat-value blue" id="stat-total">—</div>
+    </div>
+    <div class="stat-card pending-s">
+      <div class="stat-label">Pending Review</div>
+      <div class="stat-value amber" id="stat-pending">—</div>
+    </div>
+    <div class="stat-card accepted-s">
+      <div class="stat-label">Accepted</div>
+      <div class="stat-value green" id="stat-accepted">—</div>
+    </div>
+    <div class="stat-card rejected-s">
+      <div class="stat-label">Rejected</div>
+      <div class="stat-value red" id="stat-rejected">—</div>
+    </div>
+  </div>
+
+  <!-- Search -->
+  <div class="search-section">
+    <div class="search-title">🔍 Search Similar Projects</div>
+    <div class="search-bar">
+      <input type="text" class="search-input" id="search-input" placeholder="Search by title or keywords to find similar projects..." onkeydown="if(event.key==='Enter')searchProjects()">
+      <button class="btn-search" onclick="searchProjects()">Search</button>
+      <button class="btn-clear" onclick="clearSearch()">Clear</button>
+    </div>
+    <div class="search-hint">Search before approving to detect duplicate or similar submissions.</div>
+    <div id="search-results"></div>
+  </div>
+
+  <!-- All Projects -->
+  <div class="projects-header">
+    <div class="projects-title">All Submissions</div>
+    <div class="filter-tabs">
+      <button class="filter-btn active" onclick="setFilter('all', this)">All</button>
+      <button class="filter-btn" onclick="setFilter('pending', this)">Pending</button>
+      <button class="filter-btn" onclick="setFilter('accepted', this)">Accepted</button>
+      <button class="filter-btn" onclick="setFilter('rejected', this)">Rejected</button>
+    </div>
+  </div>
+
+  <div id="projects-list"><div class="loading">Loading...</div></div>
+</div>
+
+<script>
+  let allProjects = [];
+  let currentFilter = 'all';
+
+  async function init() {
+    const res = await fetch('/api/auth/me');
+    if (!res.ok) { window.location.href = '/'; return; }
+    const user = await res.json();
+    if (user.role !== 'admin') { window.location.href = '/student'; return; }
+    document.getElementById('admin-name').textContent = user.name;
+    loadProjects();
+  }
+
+  async function loadProjects() {
+    const res = await fetch('/api/projects');
+    allProjects = await res.json();
+    updateStats();
+    renderProjects();
+  }
+
+  function updateStats() {
+    document.getElementById('stat-total').textContent = allProjects.length;
+    document.getElementById('stat-pending').textContent = allProjects.filter(p => p.status === 'pending').length;
+    document.getElementById('stat-accepted').textContent = allProjects.filter(p => p.status === 'accepted').length;
+    document.getElementById('stat-rejected').textContent = allProjects.filter(p => p.status === 'rejected').length;
+  }
+
+  function setFilter(f, el) {
+    currentFilter = f;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    renderProjects();
+  }
+
+  function renderProjects(projects) {
+    const list = projects || (currentFilter === 'all' ? allProjects : allProjects.filter(p => p.status === currentFilter));
+    const container = document.getElementById('projects-list');
+    if (!list.length) {
+      container.innerHTML = '<div class="empty"><div style="font-size:2.5rem;margin-bottom:12px">📋</div><div>No projects found.</div></div>';
+      return;
+    }
+    container.innerHTML = list.map(p => renderCard(p)).join('');
+  }
+
+  function renderCard(p) {
+    const reviewSection = p.status === 'pending' ? `
+      <div class="review-form">
+        <div class="review-title">📝 Review this project</div>
+        <textarea class="review-textarea" id="reason-${p._id}" placeholder="Reason (for rejection) or admin note (for acceptance)..."></textarea>
+        <textarea class="review-textarea" id="suggestion-${p._id}" placeholder="Suggested additional implementations or improvements (optional)..."></textarea>
+        <div class="review-actions">
+          <button class="btn-accept" onclick="review('${p._id}', 'accepted')">✓ Accept</button>
+          <button class="btn-reject" onclick="review('${p._id}', 'rejected')">✗ Reject</button>
+        </div>
+        <div class="review-msg" id="msg-${p._id}"></div>
+      </div>` : `
+      <div class="reviewed-info">
+        ${p.adminReason ? `<div class="reviewed-label">${p.status === 'rejected' ? 'Rejection Reason' : 'Admin Note'}</div><div class="reviewed-text reason">${esc(p.adminReason)}</div>` : ''}
+        ${p.additionalImplementation ? `<div class="reviewed-label" style="margin-top:8px">Suggested Improvements</div><div class="reviewed-text suggestion">${esc(p.additionalImplementation)}</div>` : ''}
+        ${p.reviewedAt ? `<div style="font-size:0.75rem;color:var(--muted);margin-top:10px">Reviewed on ${new Date(p.reviewedAt).toLocaleDateString()}</div>` : ''}
+      </div>`;
+    return `
+      <div class="project-card" id="card-${p._id}">
+        <div class="project-top">
+          <div class="project-title">${esc(p.title)}</div>
+          <span class="badge ${p.status}">${p.status.toUpperCase()}</span>
+        </div>
+        <div class="project-meta">By ${esc(p.studentName)} &bull; ${new Date(p.createdAt).toLocaleDateString()}</div>
+        <div class="project-desc">${esc(p.description)}</div>
+        ${p.pdfFile ? `<a class="pdf-link" href="/uploads/${p.pdfFile}" target="_blank">📄 View PDF — ${esc(p.pdfOriginalName)}</a>` : ""}
+        ${reviewSection}
+      </div>`;
+  }
+
+  async function review(id, status) {
+    const reason = document.getElementById('reason-' + id)?.value.trim() || '';
+    const additionalImplementation = document.getElementById('suggestion-' + id)?.value.trim() || '';
+    const res = await fetch(`/api/projects/${id}/review`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status, adminReason: reason, additionalImplementation })
+    });
+    const data = await res.json();
+    if (data.success) {
+      const idx = allProjects.findIndex(p => p._id === id);
+      if (idx !== -1) allProjects[idx] = data.project;
+      updateStats();
+      const card = document.getElementById('card-' + id);
+      if (card) card.outerHTML = renderCard(data.project);
+    } else {
+      const msg = document.getElementById('msg-' + id);
+      if (msg) { msg.textContent = data.error; msg.className = 'review-msg error'; }
+    }
+  }
+
+  async function searchProjects() {
+    const q = document.getElementById('search-input').value.trim();
+    if (!q) return;
+    const res = await fetch(`/api/projects/search?q=${encodeURIComponent(q)}`);
+    const results = await res.json();
+    const container = document.getElementById('search-results');
+    if (!results.length) {
+      container.innerHTML = '<div class="no-results">✅ No similar projects found for "<strong>' + esc(q) + '</strong>"</div>';
+      return;
+    }
+    container.innerHTML = `
+      <div style="margin-top:4px;margin-bottom:10px;font-size:0.82rem;color:#fcd34d;">
+        ⚠️ Found ${results.length} similar project(s) — review carefully before accepting.
+      </div>` +
+      results.map(p => `
+        <div style="padding:12px 14px;border:1px solid rgba(245,158,11,0.2);border-radius:10px;margin-bottom:8px;background:rgba(245,158,11,0.04)">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+            <strong style="font-family:'Syne',sans-serif;font-size:0.92rem">${esc(p.title)}</strong>
+            <span class="badge ${p.status}">${p.status.toUpperCase()}</span>
+          </div>
+          <div style="font-size:0.78rem;color:var(--muted);margin-bottom:6px">By ${esc(p.studentName)} &bull; ${new Date(p.createdAt).toLocaleDateString()}</div>
+          <div style="font-size:0.84rem;color:#94a3b8">${esc(p.description.substring(0,150))}${p.description.length > 150 ? '...' : ''}</div>
+        </div>`).join('');
+  }
+
+  function clearSearch() {
+    document.getElementById('search-input').value = '';
+    document.getElementById('search-results').innerHTML = '';
+  }
+
+  async function logout() {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    window.location.href = '/';
+  }
+
+  function esc(str) {
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  init();
+</script>
+</body>
+</html>
